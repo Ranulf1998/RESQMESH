@@ -1,0 +1,15 @@
+{
+  "name": "resqmesh",
+  "version": "1.0.0",
+  "description": "Lightweight CDRRMO Command Center",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx live-server --port=3000 --entry-file=index.html --no-browser"
+  },
+  "keywords": ["cdrrmo", "emergency", "lightweight"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}

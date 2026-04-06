@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResQMesh - CDRRMO Command Center</title>
+    
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/emergencies.css">
+    <link rel="stylesheet" href="css/assignments.css">
+    <link rel="stylesheet" href="css/rescue-team.css">
+    <link rel="stylesheet" href="css/nodes.css">
+    <link rel="stylesheet" href="css/settings.css">
+    <link rel="stylesheet" href="css/login.css">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Leaflet CSS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <div class="app">
+        <div id="sidebar"></div>
+        
+        <div class="main">
+            <div id="header"></div>
+            <div id="content" class="content"></div>
+        </div>
+    </div>
+
+    <div id="modals"></div>
+    <div id="track-modal-container"></div>
+    <div id="node-modal-container"></div>
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- ============================================ -->
+    <!-- SERVICES - These use regular JS (no imports)  -->
+    <!-- ============================================ -->
+    <script src="js/services/api.js"></script>
+    <script src="js/services/webSocketService.js"></script>
+
+    <!-- ============================================ -->
+    <!-- UTILITIES - Regular JS                        -->
+    <!-- ============================================ -->
+    <script src="js/utils/constants.js"></script>
+    <script src="js/utils/formatters.js"></script>
+    <script src="js/utils/validators.js"></script>
+    <script src="js/utils/authGuard.js"></script>
+
+    <!-- ============================================ -->
+    <!-- MODELS - Regular JS (no imports)              -->
+    <!-- ============================================ -->
+    <script src="js/models/Emergency.js"></script>
+    <script src="js/models/Assignment.js"></script>
+    <script src="js/models/TeamMember.js"></script>
+    <script src="js/models/Node.js"></script>
+
+    <!-- ============================================ -->
+    <!-- COMPONENTS - Regular JS (no imports)          -->
+    <!-- ============================================ -->
+    <script  type="module" src="js/components/sidebar.js"></script>
+    <script  type="module" src="js/components/header.js"></script>
+    <script  type="module" src="js/components/notificationBell.js"></script>
+
+    <!-- ============================================ -->
+    <!-- MODALS - These USE import/export - NEED module -->
+    <!-- ============================================ -->
+    <script type="module" src="js/components/modals/emergencyModals/AssignEmergencyModal.js"></script>
+    <script type="module" src="js/components/modals/emergencyModals/EmergencyDetailsModal.js"></script>
+    <script type="module" src="js/components/modals/assignmentModals/AssignmentDetailsModal.js"></script>
+    <script type="module" src="js/components/modals/assignmentModals/TrackMissionModal.js"></script>
+    <script type="module" src="js/components/modals/teamModals/AddTeamModal.js"></script>
+    <script type="module" src="js/components/modals/teamModals/AddMemberModal.js"></script>
+    <script type="module" src="js/components/modals/teamModals/TeamDetailsModal.js"></script>
+    <script type="module" src="js/components/modals/teamModals/MemberDetailsModal.js"></script>
+    <script type="module" src="js/components/modals/nodeModals/NodeDetailsModal.js"></script>
+    <script type="module" src="js/components/modals/ConfirmationModal.js"></script>
+
+    <!-- ============================================ -->
+    <!-- CONTROLLERS - These USE import/export - NEED module -->
+    <!-- ============================================ -->
+    <!-- <script type="module" src="js/controllers/dashboard.js"></script>
+    <script type="module" src="js/controllers/emergencies.js"></script>
+    <script type="module" src="js/controllers/assignments.js"></script>
+    <script type="module" src="js/controllers/rescue-team.js"></script>
+    <script type="module" src="js/controllers/nodes.js"></script>
+    <script type="module" src="js/controllers/settings.js"></script> -->
+
+    <!-- ============================================ -->
+    <!-- MAIN APP - Load LAST (already has type="module") -->
+    <!-- ============================================ -->
+    <script type="module" src="js/app.js"></script>
+    
+    <!-- Global Toast Function (fallback) -->
+    <script>
+        window.showToast = function(message, type = 'info') {
+            const importantTypes = ['success', 'error'];
+            if (!importantTypes.includes(type)) return;
+
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toastKey = `${type}:${String(message)}`;
+            const now = Date.now();
+            if (window.__lastToastKey === toastKey && (now - (window.__lastToastAt || 0)) < 1500) {
+                return;
+            }
+            window.__lastToastKey = toastKey;
+            window.__lastToastAt = now;
+            
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                warning: 'fa-exclamation-triangle',
+                info: 'fa-info-circle'
+            };
+
+            const existingToasts = container.querySelectorAll('.toast');
+            if (existingToasts.length >= 1) {
+                existingToasts.forEach(toast => toast.remove());
+            }
+            
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <i class="fas ${icons[type]}"></i>
+                <div class="toast-content">
+                    <div class="toast-message">${message}</div>
+                </div>
+                <i class="fas fa-times toast-close"></i>
+            `;
+            
+            container.appendChild(toast);
+            
+            const closeBtn = toast.querySelector('.toast-close');
+            closeBtn.onclick = () => toast.remove();
+            
+            setTimeout(() => toast.remove(), 3000);
+        };
+        
+        window.showLoading = function(show) {
+            let loader = document.getElementById('global-loader');
+            if (show && !loader) {
+                loader = document.createElement('div');
+                loader.id = 'global-loader';
+                loader.style.cssText = `
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: rgba(0,0,0,0.7);
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    z-index: 9999;
+                `;
+                loader.innerHTML = `
+                    <div style="background: white; padding: 20px; border-radius: 8px; text-align: center;">
+                        <div class="spinner" style="width: 40px; height: 40px; border: 3px solid #f3f3f3; border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+                        <p style="margin-top: 10px;">Loading...</p>
+                    </div>
+                `;
+                document.body.appendChild(loader);
+            } else if (!show && loader) {
+                loader.remove();
+            }
+        };
+        
+        if (!document.querySelector('#spinner-style')) {
+            const style = document.createElement('style');
+            style.id = 'spinner-style';
+            style.textContent = `
+                @keyframes spin {
+                    to { transform: rotate(360deg); }
+                }
+                .toast-container {
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    z-index: 10000;
+                }
+                .toast {
+                    background: white;
+                    border-radius: 8px;
+                    padding: 12px 20px;
+                    margin-bottom: 10px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    min-width: 300px;
+                    animation: slideIn 0.3s ease;
+                    border-left: 4px solid;
+                }
+                .toast.success { border-left-color: #28a745; }
+                .toast.error { border-left-color: #dc3545; }
+                .toast.info { border-left-color: #17a2b8; }
+                .toast.warning { border-left-color: #ffc107; }
+                .toast i:first-child { font-size: 20px; }
+                .toast.success i:first-child { color: #28a745; }
+                .toast.error i:first-child { color: #dc3545; }
+                .toast.info i:first-child { color: #17a2b8; }
+                .toast.warning i:first-child { color: #ffc107; }
+                .toast-content { flex: 1; }
+                .toast-message { font-size: 14px; }
+                .toast-close { cursor: pointer; color: #999; }
+                @keyframes slideIn {
+                    from {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                    to {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+    </script>
+</body>
+</html>

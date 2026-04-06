@@ -1,0 +1,124 @@
+<div class="settings">
+    <div class="page-header">
+        <h1><i class="fas fa-network-wired"></i> Mesh Network Settings</h1>
+    </div>
+
+    <div class="settings-card">
+        <div class="settings-card-header">
+            <h2><i class="fas fa-sliders-h"></i> Network Configuration</h2>
+        </div>
+        <div class="settings-card-body">
+            <div class="form-group">
+                <label>Mesh Network SSID</label>
+                <input type="text" class="form-control" id="network-ssid" value="ResQMesh-Network">
+            </div>
+            
+            <div class="form-group">
+                <label>LoRa Channel</label>
+                <select class="form-control" id="network-channel">
+                    <option value="1">Channel 1</option>
+                    <option value="6">Channel 6</option>
+                    <option value="11" selected>Channel 11</option>
+                    <option value="auto">Auto</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Sync Interval</label>
+                <select class="form-control" id="sync-interval">
+                    <option value="10" selected>10 seconds</option>
+                    <option value="30">30 seconds</option>
+                    <option value="60">1 minute</option>
+                </select>
+            </div>
+            
+            <div class="checkbox-group">
+                <input type="checkbox" id="offline-mode">
+                <label>Offline Mode</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="settings-actions">
+        <button class="btn btn-primary" id="save-settings">Save Settings</button>
+        <button class="btn btn-outline" id="test-connection">Test Connection</button>
+    </div>
+</div>
+
+<script>
+class SettingsController {
+    constructor() {
+        this.loadSettings();
+        this.loadNodes();
+        this.setupEvents();
+    }
+
+    loadSettings() {
+        const saved = localStorage.getItem('mesh-settings');
+        if (saved) {
+            const s = JSON.parse(saved);
+            document.getElementById('network-ssid').value = s.ssid || 'ResQMesh-Network';
+            document.getElementById('network-channel').value = s.channel || '11';
+            document.getElementById('sync-interval').value = s.syncInterval || '10';
+            document.getElementById('offline-mode').checked = s.offlineMode || false;
+        }
+    }
+
+    saveSettings() {
+        const settings = {
+            ssid: document.getElementById('network-ssid').value,
+            channel: document.getElementById('network-channel').value,
+            syncInterval: document.getElementById('sync-interval').value,
+            offlineMode: document.getElementById('offline-mode').checked
+        };
+        localStorage.setItem('mesh-settings', JSON.stringify(settings));
+        alert('Settings saved');
+    }
+
+    async loadNodes() {
+        if (!window.api) return;
+        const nodes = await window.api.getNodes();
+        const total = nodes.length;
+        const online = nodes.filter(n => n.status === 'online').length;
+        const offline = nodes.filter(n => n.status === 'offline').length;
+        
+        document.getElementById('total-nodes').textContent = total;
+        document.getElementById('online-nodes').textContent = online;
+        document.getElementById('offline-nodes').textContent = offline;
+        
+        const list = document.getElementById('active-nodes-list');
+        if (nodes.length === 0) {
+            list.innerHTML = '<div style="padding: 20px; text-align: center;">No nodes</div>';
+        } else {
+            list.innerHTML = nodes.slice(0, 5).map(n => `
+                <div class="active-node-item">
+                    <span class="node-name">${n.name}</span>
+                    <div class="node-status">
+                        <span class="status-dot ${n.status}"></span>
+                        <span>${n.status}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    async testConnection() {
+        if (!window.api) {
+            alert('API not available');
+            return;
+        }
+        const nodes = await window.api.getNodes();
+        const online = nodes.filter(n => n.status === 'online').length;
+        alert(`Mesh network OK. ${online} nodes online.`);
+    }
+
+    setupEvents() {
+        document.getElementById('save-settings').onclick = () => this.saveSettings();
+        document.getElementById('test-connection').onclick = () => this.testConnection();
+        this.loadNodes();
+        setInterval(() => this.loadNodes(), 30000);
+    }
+}
+
+window.settingsController = new SettingsController();
+</script>

@@ -1,0 +1,232 @@
+<div class="rescue-team">
+    <div class="page-header">
+        <div class="header-left">
+            <h1><i class="fas fa-users"></i> Rescue Team</h1>
+            <p class="page-description">Manage rescue teams and monitor availability</p>
+        </div>
+        <div class="header-buttons">
+            <button class="btn btn-secondary" id="add-team-btn">
+                <i class="fas fa-plus-circle"></i> Add Team
+            </button>
+            <button class="btn btn-primary" id="add-member-btn">
+                <i class="fas fa-user-plus"></i> Add Member
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Grid - with specific IDs -->
+    <div class="stats-grid" id="team-stats">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(23,162,184,0.1); color: #17a2b8;">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Teams</h3>
+                <div class="value" id="stat-teams">0</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(23,162,184,0.1); color: #17a2b8;">
+                <i class="fas fa-user-friends"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Members</h3>
+                <div class="value" id="stat-members">0</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(40,167,69,0.1); color: #28a745;">
+                <i class="fas fa-user-check"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Available</h3>
+                <div class="value" id="stat-available">0</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(23,162,184,0.1); color: #17a2b8;">
+                <i class="fas fa-ambulance"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Deployed</h3>
+                <div class="value" id="stat-deployed">0</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(108,117,125,0.1); color: #6c757d;">
+                <i class="fas fa-bed"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Offline</h3>
+                <div class="value" id="stat-offline">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="team-tabs">
+        <button class="tab-btn active" data-tab="teams">
+            <i class="fas fa-users"></i> Teams List
+            <span class="tab-badge" id="teams-count">0</span>
+        </button>
+        <button class="tab-btn" data-tab="members">
+            <i class="fas fa-user-friends"></i> Members List
+            <span class="tab-badge" id="members-count">0</span>
+        </button>
+    </div>
+
+    <!-- Teams Tab -->
+    <div id="teams-tab" class="tab-content active">
+        <div class="filters">
+            <div class="filter-group">
+                <label>Status</label>
+                <select class="filter-select" id="team-status-filter">
+                    <option value="">All</option>
+                    <option value="available">Available</option>
+                    <option value="deployed">Deployed</option>
+                    <option value="standby">Standby</option>
+                </select>
+            </div>
+            
+            <div class="filter-group search-group">
+                <label>Search</label>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="team-search" placeholder="Team name or ID..." class="search-input">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Team Name</th>
+                            <th>Status</th>
+                            <th>Members</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teams-table-body">
+                        <tr>
+                            <td colspan="5" class="loading-row">
+                                <div class="spinner"></div>
+                                <p>Loading teams...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="teams-pagination" class="pagination-container"></div>
+        </div>
+    </div>
+
+    <!-- Members Tab -->
+    <div id="members-tab" class="tab-content">
+        <div class="filters">
+            <div class="filter-group">
+                <label>Status</label>
+                <select class="filter-select" id="member-status-filter">
+                    <option value="">All</option>
+                    <option value="available">Available</option>
+                    <option value="deployed">On Mission</option>
+                    <option value="offline">Offline</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label>Team</label>
+                <select class="filter-select" id="member-team-filter">
+                    <option value="">All Teams</option>
+                </select>
+            </div>
+            
+            <div class="filter-group search-group">
+                <label>Search</label>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="member-search" placeholder="Name, phone, occupation or blood type..." class="search-input">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th>Status</th>
+                            <th>Age</th>
+                            <th>Blood Type</th>
+                            <th>Contact</th>
+                            <th>Team</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="team-table">
+                        <tr>
+                            <td colspan="7" class="loading-row">
+                                <div class="spinner"></div>
+                                <p>Loading members...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="members-pagination" class="pagination-container"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Template for Team Row -->
+<template id="team-row-template">
+    <tr>
+        <td class="team-name"></td>
+        <td class="status-cell"><span class="badge"></span></td>
+        <td class="member-count">0 members</td>
+        <td class="created-date">—</td>
+        <td class="actions">
+            <button class="btn-icon view-team" title="View Team">
+                <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn-icon edit-team" title="Edit Team">
+                <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn-icon btn-danger delete-team" title="Delete Team">
+                <i class="fas fa-trash"></i>
+            </button>
+        </td>
+    </tr>
+</template>
+
+<!-- Template for Member Row -->
+<template id="member-row-template">
+    <tr>
+        <td class="member-cell">
+            <div class="member-avatar"></div>
+            <div class="member-info">
+                <strong class="member-name"></strong>
+                <div class="member-id"></div>
+            </div>
+        </td>
+        <td class="status-cell"><span class="badge"></span></td>
+        <td class="age-cell">—</td>
+        <td class="blood-cell">—</td>
+        <td class="phone-cell">—</td>
+        <td class="team-cell">—</td>
+        <td class="actions">
+            <button class="btn-icon view-member" title="View Profile">
+                <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn-icon edit-member" title="Edit Member">
+                <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn-icon btn-danger delete-member" title="Delete Member">
+                <i class="fas fa-trash"></i>
+            </button>
+        </td>
+    </tr>
+</template>
