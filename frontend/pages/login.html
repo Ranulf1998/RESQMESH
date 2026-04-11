@@ -1,25 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ResQMesh - CDRRMO Login</title>
-    
+
     <!-- CSS Files -->
     <!-- <link rel="stylesheet" href="css/main.css"> -->
     <link rel="stylesheet" href="css/login.css">
-    
+
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
+
 <body>
     <div class="login-container">
         <div class="login-box">
+            <div class="login-banner" aria-hidden="true">
+                <img src="/assets/images/banner.png" alt="ResQMesh Banner">
+            </div>
             <div class="login-header">
-                <h1>ResQMesh</h1>
                 <p class="subtitle">CDRRMO Command Center</p>
             </div>
-            
+
             <form class="login-form" id="login-form">
                 <div class="form-group">
                     <label for="username">Username</label>
@@ -28,7 +32,7 @@
                         <input type="text" id="username" placeholder="Enter username">
                     </div>
                 </div>
-                
+
                 <div class="form-group">
                     <label for="password">Password</label>
                     <div class="input-group">
@@ -36,17 +40,10 @@
                         <input type="password" id="password" placeholder="Enter password">
                     </div>
                 </div>
-                
-                <div class="form-options">
-                    <label class="remember-me">
-                        <input type="checkbox"> Remember me
-                    </label>
-                    <a href="#" class="forgot-password">Forgot password?</a>
-                </div>
-                
+
                 <button type="submit" class="btn-login">Login</button>
             </form>
-            
+
             <div class="login-footer">
                 <p>ResQMesh v1.0.0</p>
             </div>
@@ -54,102 +51,103 @@
     </div>
 
     <script>
-    // API Service
-    const API_BASE_URL = 'http://localhost:5000/api';
-    
-    const api = {
-        async request(endpoint, options = {}) {
-            const url = API_BASE_URL + endpoint;
-            const headers = {
-                'Content-Type': 'application/json',
-                ...options.headers
-            };
-            
-            const response = await fetch(url, { ...options, headers });
-            const data = await response.json();
-            
-            if (!response.ok) {
-                throw new Error(data.error || 'Request failed');
+        // API Service
+        const API_BASE_URL = 'http://localhost:5000/api';
+
+        const api = {
+            async request(endpoint, options = {}) {
+                const url = API_BASE_URL + endpoint;
+                const headers = {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                };
+
+                const response = await fetch(url, { ...options, headers });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Request failed');
+                }
+
+                return data;
+            },
+
+            async login(username, password) {
+                const response = await this.request('/auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.token) {
+                    localStorage.setItem('resqmesh_token', response.token);
+                    localStorage.setItem('resqmesh_user', JSON.stringify(response.user));
+                }
+
+                return response;
             }
-            
-            return data;
-        },
-        
-        async login(username, password) {
-            const response = await this.request('/auth/login', {
-                method: 'POST',
-                body: JSON.stringify({ username, password })
-            });
-            
-            if (response.token) {
-                localStorage.setItem('resqmesh_token', response.token);
-                localStorage.setItem('resqmesh_user', JSON.stringify(response.user));
-            }
-            
-            return response;
+        };
+
+        // Get elements
+        const form = document.getElementById('login-form');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginBtn = document.querySelector('.btn-login');
+
+        // Check if already logged in
+        const token = localStorage.getItem('resqmesh_token');
+        if (token) {
+            fetch(API_BASE_URL + '/auth/verify', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.valid) {
+                        window.location.href = '/index.html#dashboard';
+                    }
+                })
+                .catch(() => {
+                    localStorage.removeItem('resqmesh_token');
+                    localStorage.removeItem('resqmesh_user');
+                });
         }
-    };
-    
-    // Get elements
-    const form = document.getElementById('login-form');
-    const usernameInput = document.getElementById('username');
-    const passwordInput = document.getElementById('password');
-    const loginBtn = document.querySelector('.btn-login');
-    
-    // Check if already logged in
-    const token = localStorage.getItem('resqmesh_token');
-    if (token) {
-        fetch(API_BASE_URL + '/auth/verify', {
-            headers: { 'Authorization': `Bearer ${token}` }
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.valid) {
-                window.location.href = '/index.html#dashboard';
+
+        // Handle login
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+
+            if (!username || !password) {
+                alert('Please enter both username and password');
+                return;
             }
-        })
-        .catch(() => {
-            localStorage.removeItem('resqmesh_token');
-            localStorage.removeItem('resqmesh_user');
-        });
-    }
-    
-    // Handle login
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        
-        const username = usernameInput.value.trim();
-        const password = passwordInput.value;
-        
-        if (!username || !password) {
-            alert('Please enter both username and password');
-            return;
-        }
-        
-        // Show loading
-        const originalText = loginBtn.innerHTML;
-        loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
-        loginBtn.disabled = true;
-        
-        try {
-            const result = await api.login(username, password);
-            
-            if (result.token) {
-                alert('Login successful!');
-                window.location.href = '/index.html#dashboard';
-            } else {
-                alert('Invalid username or password');
+
+            // Show loading
+            const originalText = loginBtn.innerHTML;
+            loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
+            loginBtn.disabled = true;
+
+            try {
+                const result = await api.login(username, password);
+
+                if (result.token) {
+                    alert('Login successful!');
+                    window.location.href = '/index.html#dashboard';
+                } else {
+                    alert('Invalid username or password');
+                    loginBtn.innerHTML = originalText;
+                    loginBtn.disabled = false;
+                }
+
+            } catch (error) {
+                console.error('Login error:', error);
+                alert('Login failed: ' + error.message);
                 loginBtn.innerHTML = originalText;
                 loginBtn.disabled = false;
             }
-            
-        } catch (error) {
-            console.error('Login error:', error);
-            alert('Login failed: ' + error.message);
-            loginBtn.innerHTML = originalText;
-            loginBtn.disabled = false;
-        }
-    });
-</script>
+        });
+    </script>
 </body>
+
 </html>

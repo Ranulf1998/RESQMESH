@@ -19,6 +19,7 @@ export class ResqMap {
     this.routeArrow = null;
     this.currentMissionMarker = null;
     this.currentInfoControl = null;
+    this.renderOptions = { showCityOverlays: true };
     console.log("✅ ResqMap created");
   }
 
@@ -26,7 +27,12 @@ export class ResqMap {
    * Render the map in the specified container
    * @param {string} containerId - ID of the container element
    */
-  render(containerId) {
+  render(containerId, options = {}) {
+    this.renderOptions = {
+      showCityOverlays: true,
+      ...options,
+    };
+
     this.container = document.getElementById(containerId);
     if (!this.container) {
       console.error("Container not found:", containerId);
@@ -107,23 +113,24 @@ export class ResqMap {
       },
     ).addTo(this.map);
 
-    const bounds = [
-      [7.85, 125.02],
-      [7.95, 125.15],
-    ];
-    L.rectangle(bounds, {
-      color: "#FF3636",
-      weight: 3,
-      fill: true,
-      fillColor: "#FF3636",
-      fillOpacity: 0.05,
-      dashArray: "5, 5",
-    })
-      .addTo(this.map)
-      .bindTooltip("Valencia City Boundary", { permanent: false });
+    if (this.renderOptions.showCityOverlays) {
+      const bounds = [
+        [7.85, 125.02],
+        [7.95, 125.15],
+      ];
+      L.rectangle(bounds, {
+        color: "#FF3636",
+        weight: 3,
+        fill: true,
+        fillColor: "#FF3636",
+        fillOpacity: 0.05,
+        dashArray: "5, 5",
+      })
+        .addTo(this.map)
+        .bindTooltip("Valencia City Boundary", { permanent: false });
 
-    const cityIcon = L.divIcon({
-      html: `<div style="
+      const cityIcon = L.divIcon({
+        html: `<div style="
                 background-color: #FF3636;
                 width: 20px;
                 height: 20px;
@@ -132,12 +139,12 @@ export class ResqMap {
                 box-shadow: 0 2px 8px rgba(0,0,0,0.2);
                 animation: pulse 2s infinite;
             "></div>`,
-      className: "city-center",
-      iconSize: [20, 20],
-      iconAnchor: [10, 10],
-    });
+        className: "city-center",
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
+      });
 
-    L.marker(valencia, { icon: cityIcon }).addTo(this.map).bindPopup(`
+      L.marker(valencia, { icon: cityIcon }).addTo(this.map).bindPopup(`
                 <div style="text-align: center; min-width: 160px;">
                     <strong style="color: #FF3636;"> CDRRMO Command Center</strong><br>
                     <small>Valencia City, Bukidnon</small>
@@ -145,6 +152,7 @@ export class ResqMap {
                     <span style="font-size: 11px;">Emergency Response Hub</span>
                 </div>
             `);
+    }
 
     L.control
       .scale({ imperial: false, metric: true, position: "bottomleft" })
@@ -208,8 +216,14 @@ export class ResqMap {
   /**
    * Add team marker with location from its rescuers
    */
-  addTeamMarker(team) {
+  addTeamMarker(team, popupOptions = {}) {
     if (!this.map || !team.lat || !team.lng) return null;
+
+    const {
+      variant = "default",
+      openOnHover = true,
+      ...leafletPopupOptions
+    } = popupOptions;
 
     const icon = L.divIcon({
       html: `
@@ -234,7 +248,10 @@ export class ResqMap {
       popupAnchor: [0, -16],
     });
 
-    const memberCount = team.members?.length || 0;
+    const parsedMemberCount = Number.parseInt(team.memberCount, 10);
+    const memberCount = Number.isFinite(parsedMemberCount)
+      ? parsedMemberCount
+      : team.members?.length || 0;
     const statusText =
       team.status === "available"
         ? "Available"
@@ -250,7 +267,24 @@ export class ResqMap {
 
     const coordinates = `${team.lat.toFixed(6)}, ${team.lng.toFixed(6)}`;
 
-    const popupContent = `
+    const popupContent =
+      variant === "mission"
+        ? `
+        <div class="mission-lite-popup">
+          <div class="mission-lite-popup-header">
+            <i class="fas fa-truck-fast mission-lite-icon team"></i>
+            <div>
+              <strong>${this.escapeHtml(team.name)}</strong>
+              <small>${statusText}</small>
+            </div>
+          </div>
+          <div class="mission-lite-popup-body">
+            <div><i class="fas fa-user-friends"></i> ${memberCount} members</div>
+            <div><i class="fas fa-map-marker-alt"></i> ${coordinates}</div>
+          </div>
+        </div>
+      `
+        : `
             <div style="min-width: 240px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 8px;">
                     <i class="fas fa-truck-fast" style="font-size: 24px; color: #17a2b8;"></i>
@@ -273,11 +307,13 @@ export class ResqMap {
 
     const marker = L.marker([team.lat, team.lng], { icon })
       .addTo(this.map)
-      .bindPopup(popupContent, { maxWidth: 280 });
+      .bindPopup(popupContent, { maxWidth: 280, ...leafletPopupOptions });
 
-    marker.on("mouseover", function () {
-      this.openPopup();
-    });
+    if (openOnHover) {
+      marker.on("mouseover", function () {
+        this.openPopup();
+      });
+    }
 
     marker.options = { ...marker.options, teamId: team.id };
 
@@ -641,7 +677,7 @@ export class ResqMap {
    * Add distress signal as emergency marker - Only for ACTIVE signals
    * @param {Object} distress - Distress signal data with lat, lng, name, reason
    */
-  addDistressMarker(distress) {
+  addDistressMarker(distress, popupOptions = {}) {
     // Skip canceled and resolved signals
     if (distress.status === "canceled" || distress.status === "resolved") {
       console.log(
@@ -651,6 +687,12 @@ export class ResqMap {
     }
 
     if (!this.map || !distress.latitude || !distress.longitude) return null;
+
+    const {
+      variant = "default",
+      openOnHover = true,
+      ...leafletPopupOptions
+    } = popupOptions;
 
     // Format coordinates
     const coordinates = `${distress.latitude.toFixed(6)}, ${distress.longitude.toFixed(6)}`;
@@ -681,7 +723,26 @@ export class ResqMap {
       popupAnchor: [0, -18],
     });
 
-    const popupContent = `
+    const popupContent =
+      variant === "mission"
+        ? `
+        <div class="mission-lite-popup">
+          <div class="mission-lite-popup-header emergency">
+            <i class="fas fa-exclamation-triangle mission-lite-icon emergency"></i>
+            <div>
+              <strong>ACTIVE EMERGENCY</strong>
+              <small>#${distress.id}</small>
+            </div>
+          </div>
+          <div class="mission-lite-popup-body">
+            <div><i class="fas fa-user"></i> ${this.escapeHtml(distress.name || distress.first_name || "Anonymous")}</div>
+            <div><i class="fas fa-map-marker-alt"></i> ${this.escapeHtml(coordinates)}</div>
+            <div><i class="fas fa-exclamation-circle"></i> ${this.escapeHtml(String(distress.reason || "Emergency"))}</div>
+            <div><i class="fas fa-clock"></i> ${new Date(distress.created_at).toLocaleString()}</div>
+          </div>
+        </div>
+      `
+        : `
             <div style="min-width: 260px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
                 <div style="background: #dc3545; color: white; padding: 8px 12px; border-radius: 8px 8px 0 0; margin: -12px -12px 10px -12px;">
                     <strong>${statusIcon} ACTIVE EMERGENCY</strong>
@@ -747,11 +808,13 @@ export class ResqMap {
 
     const marker = L.marker([distress.latitude, distress.longitude], { icon })
       .addTo(this.map)
-      .bindPopup(popupContent, { maxWidth: 320 });
+      .bindPopup(popupContent, { maxWidth: 320, ...leafletPopupOptions });
 
-    marker.on("mouseover", function () {
-      this.openPopup();
-    });
+    if (openOnHover) {
+      marker.on("mouseover", function () {
+        this.openPopup();
+      });
+    }
 
     // Store distress ID in marker options for later reference
     marker.options = { ...marker.options, distressId: distress.id };
@@ -814,8 +877,13 @@ export class ResqMap {
           ? "#dc3545"
           : "#6c757d";
 
-    const batteryColor =
-      !hasBattery ? "#6c757d" : battery < 20 ? "#dc3545" : battery < 50 ? "#ffc107" : "#28a745";
+    const batteryColor = !hasBattery
+      ? "#6c757d"
+      : battery < 20
+        ? "#dc3545"
+        : battery < 50
+          ? "#ffc107"
+          : "#28a745";
     const batteryWidth = hasBattery ? Math.max(0, Math.min(100, battery)) : 0;
     const batteryLabel = hasBattery ? `${Math.round(battery)}%` : "N/A";
 
@@ -867,89 +935,121 @@ export class ResqMap {
 
     const nodeType = node.type || "Mesh Node";
     const nodeIcon = this.getNodeIcon(nodeType);
+    const statusLabel =
+      nodeStatus === "active"
+        ? "Active"
+        : nodeStatus === "distressed"
+          ? "Distressed"
+          : "Inactive";
+    const nodeIdLabel = this.escapeHtml(node.id || "Unknown Node");
+    const nodeNameLabel = this.escapeHtml(node.name || node.id || "Mesh Node");
+    const usersConnectedRaw = Number.isFinite(Number(node.users_connected))
+      ? Number(node.users_connected)
+      : Number.isFinite(Number(node.usersConnected))
+        ? Number(node.usersConnected)
+        : null;
+    const usersConnectedDisplay =
+      usersConnectedRaw === null ? "N/A" : String(usersConnectedRaw);
+    const lastSeenDisplay = node.formatted_last_seen
+      ? this.escapeHtml(node.formatted_last_seen)
+      : node.last_seen
+        ? this.escapeHtml(new Date(node.last_seen).toLocaleString())
+        : "Never";
+    const hasTemperature =
+      node.temperature !== undefined &&
+      node.temperature !== null &&
+      node.temperature !== "";
+    const temperatureText = hasTemperature
+      ? `${node.temperature}${String(node.temperature).includes("°") ? "" : "°C"}`
+      : "";
+    const hasRam =
+      node.ram_usage !== undefined &&
+      node.ram_usage !== null &&
+      node.ram_usage !== "";
+    const ramText = hasRam
+      ? `${node.ram_usage}${String(node.ram_usage).includes("%") ? "" : "%"}`
+      : "";
+    const storageValue = node.storage || node.storage_usage;
+    const hasStorage =
+      storageValue !== undefined &&
+      storageValue !== null &&
+      storageValue !== "" &&
+      String(storageValue).toUpperCase() !== "N/A";
+
+    const metrics = [
+      hasTemperature
+        ? `<span class="metric-chip metric-temperature"><i class="fas fa-temperature-high"></i>${this.escapeHtml(temperatureText)}</span>`
+        : "",
+      hasRam
+        ? `<span class="metric-chip metric-memory"><i class="fas fa-memory"></i>${this.escapeHtml(ramText)}</span>`
+        : "",
+      hasStorage
+        ? `<span class="metric-chip metric-storage"><i class="fas fa-hdd"></i>${this.escapeHtml(String(storageValue))}</span>`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("");
 
     const popupContent = `
-            <div style="min-width: 280px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column;">
-                <!-- Header Section - Full Width -->
-                <div style="background: linear-gradient(135deg, ${statusColor} 0%, ${statusColor}dd 100%); color: white; padding: 16px; display: flex; align-items: center; gap: 12px; margin: -10px -10px 0 -10px; padding: 16px 16px 16px 16px;">
-                    <i class="fas ${nodeIcon}" style="font-size: 28px; opacity: 0.9;"></i>
-                    <div style="flex: 1;">
-                        <strong style="font-size: 16px; display: block;">${this.escapeHtml(node.name || node.id)}</strong>
-                        <span style="font-size: 12px; opacity: 0.9;">
-                            ${nodeStatus === "active" ? "🟢 Active" : nodeStatus === "distressed" ? "🔴 Distressed" : "⚫ Inactive"}
-                        </span>
+            <div class="mesh-node-popup" style="--node-accent: ${statusColor}; --battery-color: ${batteryColor}; --battery-width: ${batteryWidth}%;">
+                <div class="mesh-node-popup-header">
+                    <div class="mesh-node-popup-icon">
+                        <i class="fas ${nodeIcon}"></i>
+                    </div>
+                    <div class="mesh-node-popup-title-wrap">
+                        <strong class="mesh-node-popup-title">${nodeNameLabel}</strong>
+                        <span class="mesh-node-popup-id">${nodeIdLabel}</span>
+                    </div>
+                    <span class="mesh-node-status is-${nodeStatus}">${statusLabel}</span>
+                </div>
+
+                <div class="mesh-node-popup-grid">
+                    <div class="mesh-node-popup-row">
+                        <span class="mesh-node-popup-label">Coordinates</span>
+                    <span class="mesh-node-popup-value is-coordinate">${this.escapeHtml(coordinates)}</span>
+                    </div>
+                    <div class="mesh-node-popup-row">
+                        <span class="mesh-node-popup-label">Type</span>
+                        <span class="mesh-node-popup-value">${this.escapeHtml(nodeType)}</span>
+                    </div>
+                  <div class="mesh-node-popup-row mesh-node-popup-row-battery">
+                    <span class="mesh-node-popup-label">Battery</span>
+                    <span class="mesh-node-popup-value mesh-node-popup-battery-wrap">
+                      <span class="mesh-node-popup-battery-track">
+                        <span class="mesh-node-popup-battery-fill"></span>
+                      </span>
+                      <span class="mesh-node-popup-battery-text">${this.escapeHtml(batteryLabel)}</span>
+                    </span>
+                  </div>
+                    <div class="mesh-node-popup-row">
+                        <span class="mesh-node-popup-label">Users Connected</span>
+                    <span class="mesh-node-popup-value">${usersConnectedDisplay}</span>
+                    </div>
+                    <div class="mesh-node-popup-row">
+                        <span class="mesh-node-popup-label">Last Seen</span>
+                        <span class="mesh-node-popup-value">${lastSeenDisplay}</span>
                     </div>
                 </div>
-                
-                <!-- Main Content -->
-                <div style="padding: 16px;">
-                    <!-- Location Section -->
-                    <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e9ecef;">
-                        <div style="font-size: 10px; color: #999; font-weight: 600; text-transform: uppercase; margin-bottom: 6px;">Location</div>
-                        <div style="display: flex; align-items: flex-start; gap: 8px;">
-                            <i class="fas fa-map-marker-alt" style="color: #FF3636; margin-top: 2px;"></i>
-                            <span style="font-size: 12px; color: #333; word-break: break-all;">${this.escapeHtml(coordinates)}</span>
-                        </div>
-                    </div>
-                    
-                    <!-- Status Section -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e9ecef;">
-                        <!-- Battery -->
-                        <div>
-                            <div style="font-size: 10px; color: #999; font-weight: 600; text-transform: uppercase; margin-bottom: 6px;">Battery</div>
-                            <div style="display: flex; align-items: center; gap: 6px;">
-                                <div style="width: 24px; height: 12px; background: #e9ecef; border-radius: 2px; position: relative; overflow: hidden;">
-                                    <div style="width: ${batteryWidth}%; height: 100%; background: ${batteryColor}; border-radius: 1px;"></div>
-                                </div>
-                                  <strong style="font-size: 12px; color: ${batteryColor};">${batteryLabel}</strong>
-                            </div>
-                        </div>
-                        <!-- Type -->
-                        <div>
-                            <div style="font-size: 10px; color: #999; font-weight: 600; text-transform: uppercase; margin-bottom: 6px;">Type</div>
-                            <div style="font-size: 12px; color: #333; font-weight: 500;">${this.escapeHtml(nodeType)}</div>
-                        </div>
-                    </div>
-                    
-                    <!-- Last Seen Section -->
-                    <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e9ecef;">
-                        <div style="font-size: 10px; color: #999; font-weight: 600; text-transform: uppercase; margin-bottom: 6px;">Last Seen</div>
-                        <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #333;">
-                            <i class="fas fa-clock" style="color: #666; width: 14px;"></i>
-                            <span>${node.last_seen ? new Date(node.last_seen).toLocaleString() : "Never"}</span>
-                        </div>
-                    </div>
-                    
-                    <!-- Advanced Metrics -->
-                    ${
-                      node.temperature || node.ram_usage
-                        ? '<div style="background: #f8f9fa; border-radius: 6px; padding: 12px; margin-bottom: 12px;"><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">' +
-                          (node.temperature
-                            ? '<div style="text-align: center;"><div style="font-size: 10px; color: #999; font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">Temperature</div><div style="font-size: 14px; font-weight: bold; color: #FF3636;">' +
-                              node.temperature +
-                              "°C</div></div>"
-                            : "") +
-                          (node.ram_usage
-                            ? '<div style="text-align: center;"><div style="font-size: 10px; color: #999; font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">Memory</div><div style="font-size: 14px; font-weight: bold; color: #17a2b8;">' +
-                              node.ram_usage +
-                              "%</div></div>"
-                            : "") +
-                          "</div></div>"
-                        : ""
-                    }
-                    
-                    <!-- Action Button -->
-                    <button onclick="if(window.dashboardController) window.dashboardController.viewNode('${node.id}')" 
-                        style="width: 100%; padding: 10px 12px; background: ${statusColor}; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: opacity 0.2s;">
-                        <i class="fas fa-arrow-right" style="margin-right: 6px;"></i> View Full Details
-                    </button>
-                </div>
+
+                ${
+                  metrics
+                    ? `<div class="mesh-node-metrics">${metrics}</div>`
+                    : ""
+                }
+
+                <button class="mesh-node-popup-action" onclick="if(window.dashboardController) window.dashboardController.viewNode('${node.id}')">
+                    <i class="fas fa-arrow-right"></i> View Full Details
+                </button>
             </div>
         `;
 
     const marker = L.marker([node.lat, node.lng], { icon })
       .addTo(this.map)
-      .bindPopup(popupContent, { maxWidth: 280 });
+      .bindPopup(popupContent, {
+        maxWidth: 340,
+        className: "mesh-node-popup-shell",
+        closeButton: false,
+      });
 
     marker.on("mouseover", function () {
       this.openPopup();
@@ -1182,6 +1282,286 @@ export class ResqMap {
             }
             .leaflet-popup-close-button:hover { 
                 background: rgba(220, 53, 69, 1) !important; 
+            }
+            .leaflet-popup.mesh-node-popup-shell .leaflet-popup-content-wrapper {
+              padding: 0 !important;
+              border-radius: 12px;
+              overflow: hidden;
+            }
+            .leaflet-popup.mesh-node-popup-shell .leaflet-popup-content {
+              margin: 0 !important;
+              width: auto !important;
+            }
+            .leaflet-popup.mesh-node-popup-shell .leaflet-popup-close-button {
+              display: none !important;
+            }
+            .leaflet-popup.mission-popup-shell .leaflet-popup-content-wrapper {
+              padding: 0 !important;
+              border-radius: 12px;
+            }
+            .leaflet-popup.mission-popup-shell .leaflet-popup-content {
+              margin: 0 !important;
+              width: auto !important;
+            }
+            .leaflet-popup.mission-popup-shell .leaflet-popup-close-button {
+              display: none !important;
+            }
+            .mission-lite-popup {
+              min-width: 220px;
+              background: #ffffff;
+              border: 1px solid #e9ecef;
+              border-radius: 10px;
+              overflow: hidden;
+            }
+            .mission-lite-popup-header {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 10px 12px;
+              border-bottom: 1px solid #eef1f4;
+              background: #f8fafb;
+            }
+            .mission-lite-popup-header.emergency {
+              background: #fff5f6;
+              border-bottom-color: #ffd9de;
+            }
+            .mission-lite-popup-header strong {
+              display: block;
+              font-size: 13px;
+              color: #2f363d;
+              line-height: 1.2;
+            }
+            .mission-lite-popup-header small {
+              display: block;
+              margin-top: 2px;
+              font-size: 11px;
+              color: #7b858f;
+              line-height: 1.2;
+            }
+            .mission-lite-icon {
+              width: 26px;
+              text-align: center;
+              font-size: 17px;
+            }
+            .mission-lite-icon.team {
+              color: #17a2b8;
+            }
+            .mission-lite-icon.emergency {
+              color: #dc3545;
+            }
+            .mission-lite-popup-body {
+              padding: 10px 12px;
+              display: grid;
+              gap: 7px;
+              color: #3a434b;
+              font-size: 13px;
+            }
+            .mission-lite-popup-body > div {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              line-height: 1.3;
+            }
+            .mission-lite-popup-body i {
+              width: 14px;
+              color: #7a858f;
+            }
+            .mesh-node-popup {
+              width: 316px;
+              background: #ffffff;
+              border-radius: 12px;
+              overflow: hidden;
+              border: 1px solid #e9ecef;
+              box-shadow: inset 0 1px 0 rgba(255,255,255,0.85);
+            }
+            .mesh-node-popup-header {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 12px 14px;
+              background: linear-gradient(135deg, #fcfcfd 0%, #f3f5f7 100%);
+              border-bottom: 1px solid #e9ecef;
+              border-top: 3px solid var(--node-accent);
+            }
+            .mesh-node-popup-icon {
+              width: 30px;
+              height: 30px;
+              border-radius: 8px;
+              background: var(--node-accent);
+              color: #ffffff;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 13px;
+              flex-shrink: 0;
+            }
+            .mesh-node-popup-title-wrap {
+              min-width: 0;
+              flex: 1;
+            }
+            .mesh-node-popup-title {
+              display: block;
+              font-size: 13px;
+              line-height: 1.3;
+              color: #1f2937;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .mesh-node-popup-id {
+              display: block;
+              font-size: 11px;
+              line-height: 1.2;
+              color: #6b7280;
+              margin-top: 2px;
+            }
+            .mesh-node-status {
+              border-radius: 999px;
+              padding: 3px 10px;
+              font-size: 10px;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.04em;
+              flex-shrink: 0;
+              border: 1px solid transparent;
+            }
+            .mesh-node-status.is-active {
+              background: #e7f8ee;
+              color: #0f7b3a;
+              border-color: #b5e6c8;
+            }
+            .mesh-node-status.is-inactive {
+              background: #f1f3f5;
+              color: #556070;
+              border-color: #dde1e5;
+            }
+            .mesh-node-status.is-distressed {
+              background: #fde9e9;
+              color: #b42318;
+              border-color: #f5c8c8;
+            }
+            .mesh-node-popup-grid {
+              display: grid;
+              gap: 8px;
+              padding: 12px 14px;
+            }
+            .mesh-node-popup-row {
+              display: flex;
+              justify-content: space-between;
+              align-items: baseline;
+              gap: 12px;
+              border-bottom: 1px dashed #eceff3;
+              padding-bottom: 6px;
+            }
+            .mesh-node-popup-row:last-child {
+              border-bottom: 0;
+              padding-bottom: 0;
+            }
+            .mesh-node-popup-label {
+              font-size: 11px;
+              color: #6b7280;
+              font-weight: 600;
+              letter-spacing: 0.02em;
+            }
+            .mesh-node-popup-value {
+              font-size: 12px;
+              color: #111827;
+              text-align: right;
+              word-break: break-word;
+              font-weight: 600;
+            }
+            .mesh-node-popup-value.is-coordinate {
+              font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+              font-size: 11px;
+            }
+            .mesh-node-popup-row-battery {
+              align-items: center;
+            }
+            .mesh-node-popup-battery-wrap {
+              display: inline-flex;
+              align-items: center;
+              gap: 8px;
+            }
+            .mesh-node-popup-battery-track {
+              width: 56px;
+              height: 8px;
+              border-radius: 999px;
+              background: #e6ebf0;
+              overflow: hidden;
+              border: 1px solid #dbe2e8;
+            }
+            .mesh-node-popup-battery-fill {
+              display: block;
+              width: var(--battery-width);
+              height: 100%;
+              background: var(--battery-color);
+            }
+            .mesh-node-popup-battery-text {
+              min-width: 30px;
+              text-align: right;
+              font-size: 11px;
+              font-weight: 700;
+              color: #1f2937;
+            }
+            .mesh-node-metrics {
+              display: flex;
+              flex-wrap: wrap;
+              gap: 6px;
+              padding: 0 14px 12px;
+            }
+            .metric-chip {
+              display: inline-flex;
+              align-items: center;
+              gap: 5px;
+              padding: 4px 8px;
+              border-radius: 999px;
+              font-size: 11px;
+              font-weight: 700;
+              border: 1px solid transparent;
+              white-space: nowrap;
+            }
+            .metric-chip i {
+              font-size: 10px;
+            }
+            .metric-chip.metric-battery {
+              background: color-mix(in srgb, var(--battery-color) 18%, #ffffff);
+              color: #24303d;
+              border-color: color-mix(in srgb, var(--battery-color) 40%, #d9e0e6);
+            }
+            .metric-chip.metric-temperature {
+              background: #feeceb;
+              color: #b42318;
+              border-color: #f6d3d1;
+            }
+            .metric-chip.metric-memory {
+              background: #e8f4ff;
+              color: #0c4a8a;
+              border-color: #c9e2fb;
+            }
+            .metric-chip.metric-storage {
+              background: #f1f6eb;
+              color: #335d1f;
+              border-color: #dce8d0;
+            }
+            .mesh-node-popup-action {
+              width: calc(100% - 28px);
+              margin: 0 14px 14px;
+              border: 0;
+              border-radius: 8px;
+              background: var(--node-accent);
+              color: #ffffff;
+              font-size: 12px;
+              font-weight: 700;
+              letter-spacing: 0.01em;
+              padding: 10px 12px;
+              cursor: pointer;
+              transition: filter 0.2s ease;
+            }
+            .mesh-node-popup-action i {
+              margin-right: 6px;
+            }
+            .mesh-node-popup-action:hover {
+              filter: brightness(0.94);
             }
         `;
     document.head.appendChild(style);

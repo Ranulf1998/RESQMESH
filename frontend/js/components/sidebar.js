@@ -1,10 +1,15 @@
 export class Sidebar {
-    render() {
-        const html = `
+  render() {
+    const html = `
             <div class="sidebar">
                 <div class="sidebar-header">
-                    <h1>ResQMesh</h1>
-                    <small>CDRRMO</small>
+                    <div class="sidebar-brand">
+                        <img src="/assets/images/logo.png" alt="ResQMesh Logo" class="sidebar-logo">
+                        <div class="sidebar-brand-text">
+                            <h1>ResQMesh</h1>
+                            <small>CDRRMO</small>
+                        </div>
+                    </div>
                 </div>
                 <nav class="sidebar-nav">
                     <a href="#" data-page="dashboard" class="active">
@@ -29,22 +34,24 @@ export class Sidebar {
             </div>
         `;
 
-        document.getElementById('sidebar').innerHTML = html;
+    document.getElementById("sidebar").innerHTML = html;
 
-        // Add click handlers
-        document.querySelectorAll('.sidebar-nav a').forEach(link => {
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                
-                // Update active class
-                document.querySelectorAll('.sidebar-nav a').forEach(l => l.classList.remove('active'));
-                link.classList.add('active');
-                
-                const page = link.dataset.page;
-                if (window.app) {
-                    window.app.loadPage(page);
-                }
-            });
-        });
-    }
+    // Add click handlers
+    document.querySelectorAll(".sidebar-nav a").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+
+        // Update active class
+        document
+          .querySelectorAll(".sidebar-nav a")
+          .forEach((l) => l.classList.remove("active"));
+        link.classList.add("active");
+
+        const page = link.dataset.page;
+        if (window.app) {
+          window.app.loadPage(page);
+        }
+      });
+    });
+  }
 }

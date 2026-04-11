@@ -2,7 +2,7 @@
     <!-- Stats Cards -->
     <div class="stats-grid" id="dashboard-stats">
         <div class="stat-card" onclick="window.location.hash='emergencies'">
-            <div class="stat-icon" style="background: rgba(220,53,69,0.1); color: #dc3545;">
+            <div class="stat-icon tone-danger">
                 <i class="fas fa-broadcast-tower"></i>
             </div>
             <div class="stat-info">
@@ -11,7 +11,7 @@
             </div>
         </div>
         <div class="stat-card" onclick="window.location.hash='emergencies'">
-            <div class="stat-icon" style="background: rgba(220,53,69,0.1); color: #dc3545;">
+            <div class="stat-icon tone-danger">
                 <i class="fas fa-exclamation-triangle"></i>
             </div>
             <div class="stat-info">
@@ -20,7 +20,7 @@
             </div>
         </div>
         <div class="stat-card" onclick="window.location.hash='rescue-team'">
-            <div class="stat-icon" style="background: rgba(40,167,69,0.1); color: #28a745;">
+            <div class="stat-icon tone-success">
                 <i class="fas fa-users"></i>
             </div>
             <div class="stat-info">
@@ -29,7 +29,7 @@
             </div>
         </div>
         <div class="stat-card" onclick="window.location.hash='nodes'">
-            <div class="stat-icon" style="background: rgba(23,162,184,0.1); color: #17a2b8;">
+            <div class="stat-icon tone-info">
                 <i class="fas fa-network-wired"></i>
             </div>
             <div class="stat-info">
@@ -41,7 +41,7 @@
     </div>
 
     <!-- Map Container -->
-    <div id="incident-map" style="margin-bottom: 24px; height: 400px; border-radius: 12px; overflow: hidden;"></div>
+    <div id="incident-map" class="incident-map-panel"></div>
 
     <!-- Dashboard Grid -->
     <div class="dashboard-grid">

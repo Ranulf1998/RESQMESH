@@ -1,4 +1,9 @@
 import { ResqMap } from "../components/resqMap.js";
+import {
+  resolveApiBaseUrl,
+  buildApiEndpoint,
+  isActiveAssignmentStatus as isActiveStatus,
+} from "../utils/apiHelpers.js";
 
 export default class DashboardController {
   constructor() {
@@ -33,36 +38,52 @@ export default class DashboardController {
     this.loadDashboardData(true);
   }
 
+  getApiBaseUrl() {
+    return resolveApiBaseUrl();
+  }
+
+  getApiEndpoint(path) {
+    return buildApiEndpoint(path);
+  }
+
+  isActiveAssignmentStatus(status) {
+    return isActiveStatus(status);
+  }
+
+  refresh() {
+    this.loadDashboardData();
+  }
+
   async loadDashboardData(silent = false) {
-    console.log('Loading dashboard data...');
-    
+    console.log("Loading dashboard data...");
+
     if (this.isUpdating) return;
     this.isUpdating = true;
 
     try {
       const distressResponse = await fetch(
-        "http://localhost:5000/api/distress-signals",
+        this.getApiEndpoint("/distress-signals"),
       );
       this.distressSignals = await distressResponse.json();
 
-      const teamsResponse = await fetch("http://localhost:5000/api/teams");
+      const teamsResponse = await fetch(this.getApiEndpoint("/teams"));
       this.teams = await teamsResponse.json();
 
       const rescuersResponse = await fetch(
-        "http://localhost:5000/api/team-members",
+        this.getApiEndpoint("/team-members"),
       );
       this.rescuers = await rescuersResponse.json();
 
-      const nodesResponse = await fetch("http://localhost:5000/api/nodes");
+      const nodesResponse = await fetch(this.getApiEndpoint("/nodes"));
       this.nodes = await nodesResponse.json();
 
       const assignmentsResponse = await fetch(
-        "http://localhost:5000/api/assignments",
+        this.getApiEndpoint("/assignments"),
       );
       this.assignments = await assignmentsResponse.json();
 
       const statsResponse = await fetch(
-        "http://localhost:5000/api/dashboard/stats",
+        this.getApiEndpoint("/dashboard/stats"),
       );
       const stats = await statsResponse.json();
 
@@ -90,7 +111,9 @@ export default class DashboardController {
   processDistressSignals() {
     for (const signal of this.distressSignals) {
       const activeAssignment = this.assignments.find(
-        (a) => a.distress_id === signal.id && a.status !== "completed",
+        (a) =>
+          a.distress_id === signal.id &&
+          this.isActiveAssignmentStatus(a.status),
       );
 
       if (signal.status === "resolved") {
@@ -240,7 +263,8 @@ export default class DashboardController {
     const activeNodesEl = document.getElementById("stat-active-nodes");
 
     if (distressEl)
-      distressEl.textContent = stats.distressCount || this.distressSignals.length;
+      distressEl.textContent =
+        stats.distressCount || this.distressSignals.length;
     if (activeEl) activeEl.textContent = activeEmergencies;
     if (respondersEl) respondersEl.textContent = activeRescuers;
     if (nodesEl) nodesEl.textContent = this.nodes.length;
@@ -289,9 +313,8 @@ export default class DashboardController {
 
       item.querySelector(".distress-reason").textContent = reason.toUpperCase();
       item.querySelector(".distress-reporter").textContent = reporterName;
-      item.querySelector(
-        ".distress-location",
-      ).textContent = `${lat && lng ? `${lat.toFixed(6)}, ${lng.toFixed(6)}` : "UNKNOWN"}`;
+      item.querySelector(".distress-location").textContent =
+        `${lat && lng ? `${lat.toFixed(6)}, ${lng.toFixed(6)}` : "UNKNOWN"}`;
       item.querySelector(".distress-time").textContent = this.formatTime(
         signal.timestamp || signal.created_at,
       );
@@ -310,8 +333,8 @@ export default class DashboardController {
     const container = document.getElementById("active-missions");
     if (!container) return;
 
-    const active = (this.assignments || []).filter(
-      (a) => a.status !== "completed",
+    const active = (this.assignments || []).filter((a) =>
+      this.isActiveAssignmentStatus(a.status),
     );
 
     if (active.length === 0) {
@@ -325,18 +348,16 @@ export default class DashboardController {
       const template = document.getElementById("mission-item-template");
       const item = template.content.cloneNode(true);
 
-      const statusText =
-        mission.status === "assigned"
-          ? "IN PROGRESS"
-          : mission.status === "in_progress"
-            ? "IN PROGRESS"
-            : mission.status?.toUpperCase() || "ACTIVE";
+      const statusText = this.isActiveAssignmentStatus(mission.status)
+        ? "IN PROGRESS"
+        : mission.status?.toUpperCase() || "ACTIVE";
       const progress = mission.progress || 0;
 
       item.querySelector(".mission-type").textContent = this.escapeHtml(
         mission.emergency_type || "MISSION",
       ).toUpperCase();
-      item.querySelector(".mission-team").textContent = `${this.escapeHtml(mission.team_name || "UNKNOWN")} • ${statusText}`;
+      item.querySelector(".mission-team").textContent =
+        `${this.escapeHtml(mission.team_name || "UNKNOWN")} • ${statusText}`;
       item.querySelector(".progress-fill").style.width = `${progress}%`;
       item.querySelector(".mission-progress-text").textContent = `${progress}%`;
 
@@ -372,12 +393,12 @@ export default class DashboardController {
       const badge = item.querySelector(".badge");
       badge.textContent = statusText;
       badge.className = `badge ${statusClass}`;
-      item.querySelector(".battery-fill").className = `battery-fill ${batteryClass}`;
+      item.querySelector(".battery-fill").className =
+        `battery-fill ${batteryClass}`;
       item.querySelector(".battery-fill").style.width = `${battery}%`;
       item.querySelector(".battery-percent").textContent = `${battery}%`;
-      item.querySelector(
-        ".node-coordinates",
-      ).textContent = `${node.lat ? node.lat.toFixed(6) : "?"}, ${node.lng ? node.lng.toFixed(6) : "?"}`;
+      item.querySelector(".node-coordinates").textContent =
+        `${node.lat ? node.lat.toFixed(6) : "?"}, ${node.lng ? node.lng.toFixed(6) : "?"}`;
 
       const nodeCard = item.querySelector(".node-mini-card");
       nodeCard.onclick = () => this.viewNode(node.id);
@@ -408,24 +429,20 @@ export default class DashboardController {
         statusClass = "deployed";
       } else if (team.status === "standby") {
         statusClass = "standby";
-      } else if (
-        team.status === "unavailable" ||
-        team.status === "offline"
-      ) {
+      } else if (team.status === "unavailable" || team.status === "offline") {
         statusClass = "offline";
       }
 
       const memberCount = team.members?.length || 0;
       const teamInitial = team.name?.charAt(0).toUpperCase() || "T";
 
-      item.querySelector(".team-avatar").textContent = this.escapeHtml(
-        teamInitial,
-      );
+      item.querySelector(".team-avatar").textContent =
+        this.escapeHtml(teamInitial);
       item.querySelector(".team-name").textContent = this.escapeHtml(team.name);
-      item.querySelector(
-        ".team-role",
-      ).textContent = `${memberCount} member${memberCount !== 1 ? "s" : ""}`;
-      item.querySelector(".team-status").className = `team-status ${statusClass}`;
+      item.querySelector(".team-role").textContent =
+        `${memberCount} member${memberCount !== 1 ? "s" : ""}`;
+      item.querySelector(".team-status").className =
+        `team-status ${statusClass}`;
 
       const teamMember = item.querySelector(".team-member");
       teamMember.onclick = () => this.viewTeam(team.id);
@@ -512,8 +529,22 @@ export default class DashboardController {
   }
 
   formatTime(timestamp) {
+    if (window.api && window.api.formatRelativeTime) {
+      return window.api.formatRelativeTime(timestamp);
+    }
+
+    if (window.Formatters && window.Formatters.formatRelativeTime) {
+      return window.Formatters.formatRelativeTime(timestamp);
+    }
+
     if (!timestamp) return "Just now";
-    const date = new Date(timestamp);
+    const str = String(timestamp).trim();
+    const hasZ = str.endsWith("Z");
+    const hasOffset = /[+\-]\d{2}:?\d{2}$/.test(str);
+    const date = new Date(hasZ || hasOffset ? str : `${str}Z`);
+
+    if (isNaN(date.getTime())) return "Just now";
+
     const now = new Date();
     const diffMins = Math.floor((now - date) / 60000);
 
@@ -582,7 +613,9 @@ export default class DashboardController {
       if (
         data.type === "ASSIGNMENT_CREATED" ||
         data.type === "ASSIGNMENT_UPDATE" ||
-        data.type === "MISSION_COMPLETE"
+        data.type === "MISSION_COMPLETE" ||
+        data.type === "ASSIGNMENT_DELETED" ||
+        data.type === "DISTRESS_SIGNAL_UPDATE"
       ) {
         await this.loadDashboardData(true);
       }

@@ -7,7 +7,7 @@
     <!-- Stats Grid -->
     <div class="stats-grid" id="distress-stats">
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(220,53,69,0.1); color: #dc3545;">
+            <div class="stat-icon tone-danger">
                 <i class="fas fa-exclamation-triangle"></i>
             </div>
             <div class="stat-info">
@@ -16,7 +16,7 @@
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(23,162,184,0.1); color: #17a2b8;">
+            <div class="stat-icon tone-info">
                 <i class="fas fa-bell"></i>
             </div>
             <div class="stat-info">
@@ -25,7 +25,7 @@
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(108,117,125,0.1); color: #6c757d;">
+            <div class="stat-icon tone-neutral">
                 <i class="fas fa-ban"></i>
             </div>
             <div class="stat-info">
@@ -34,7 +34,7 @@
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(40,167,69,0.1); color: #28a745;">
+            <div class="stat-icon tone-success">
                 <i class="fas fa-check-circle"></i>
             </div>
             <div class="stat-info">
@@ -80,7 +80,12 @@
                     </tr>
                 </thead>
                 <tbody id="distress-table-body">
-                    <tr><td colspan="7" class="loading-row"><div class="spinner"></div><p>Loading distress signals...</p></td></tr>
+                    <tr>
+                        <td colspan="7" class="loading-row">
+                            <div class="spinner"></div>
+                            <p>Loading distress signals...</p>
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>

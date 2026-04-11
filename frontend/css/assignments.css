@@ -1,145 +1,159 @@
 .assignments .page-header {
-    margin-bottom: 24px;
+  margin-bottom: 24px;
 }
 
 .assignments .page-header h1 {
-    font-size: 1.75rem;
-    font-weight: 600;
-    margin: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0;
 }
 
 .assignments .page-header h1 i {
-    color: var(--primary);
-    margin-right: 12px;
+  color: var(--primary);
+  margin-right: 12px;
 }
 
 .filters-bar {
-    display: flex;
-    gap: 20px;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-    align-items: flex-end;
+  display: flex;
+  gap: 20px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: flex-end;
 }
 
 .filter-group {
-    flex: 1;
-    min-width: 200px;
+  flex: 1;
+  min-width: 200px;
 }
 
 .filter-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--gray);
-    text-transform: uppercase;
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray);
+  text-transform: uppercase;
 }
 
 .filter-select {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--gray-light);
-    border-radius: 6px;
-    font-size: 14px;
-    background: white;
-    cursor: pointer;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--gray-light);
+  border-radius: 6px;
+  font-size: 14px;
+  background: white;
+  cursor: pointer;
 }
 
 .search-group {
-    flex: 2;
-    min-width: 280px;
+  flex: 2;
+  min-width: 280px;
 }
 
 .search-box {
-    position: relative;
-    display: flex;
-    align-items: center;
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .search-box i {
-    position: absolute;
-    left: 12px;
-    color: var(--gray);
-    font-size: 14px;
+  position: absolute;
+  left: 12px;
+  color: var(--gray);
+  font-size: 14px;
 }
 
 .search-box input {
-    width: 100%;
-    padding: 10px 12px 10px 36px;
-    border: 1px solid var(--gray-light);
-    border-radius: 6px;
-    font-size: 14px;
+  width: 100%;
+  padding: 10px 12px 10px 36px;
+  border: 1px solid var(--gray-light);
+  border-radius: 6px;
+  font-size: 14px;
 }
 
 .search-box .btn-outline {
-    position: absolute;
-    right: 5px;
-    padding: 4px 8px;
-    font-size: 12px;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: var(--gray);
+  position: absolute;
+  right: 5px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--gray);
 }
 
 .results-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-    padding: 8px 12px;
-    background: var(--bg);
-    border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: 6px;
 }
 
 .badge {
-    display: inline-block;
-    padding: 4px 10px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
-.badge.pending { background: rgba(255,193,7,0.15); color: #856404; }
-.badge.in-progress { background: rgba(23,162,184,0.15); color: #17a2b8; }
-.badge.completed { background: rgba(40,167,69,0.15); color: #28a745; }
+.badge.pending {
+  background: rgba(212, 160, 17, 0.15);
+  color: #8b6f1b;
+}
+.badge.in-progress {
+  background: rgba(75, 124, 155, 0.15);
+  color: var(--info);
+}
+.badge.completed {
+  background: rgba(45, 157, 98, 0.15);
+  color: var(--success);
+}
 
 .btn-icon {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 16px;
-    padding: 8px;
-    color: var(--gray);
-    border-radius: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 8px;
+  color: var(--gray);
+  border-radius: 4px;
 }
 
 .btn-icon:hover {
-    background: var(--bg);
+  background: var(--bg);
 }
 
-.btn-icon.track:hover { color: var(--primary); }
-.btn-icon.view:hover { color: var(--info); }
+.btn-icon.track:hover {
+  color: var(--primary);
+}
+.btn-icon.view:hover {
+  color: var(--info);
+}
 
 .eta-badge {
-    font-size: 12px;
-    font-weight: 500;
-    padding: 4px 8px;
-    background: var(--bg);
-    border-radius: 4px;
-    display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  display: inline-block;
 }
 
 @media (max-width: 768px) {
-    .filters-bar {
-        flex-direction: column;
-        gap: 12px;
-    }
-    .filter-group, .search-group {
-        width: 100%;
-    }
-    .data-table {
-        min-width: 700px;
-    }
+  .filters-bar {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .filter-group,
+  .search-group {
+    width: 100%;
+  }
+  .data-table {
+    min-width: 700px;
+  }
 }

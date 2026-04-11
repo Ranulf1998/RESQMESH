@@ -7,7 +7,7 @@
     <!-- Stats Grid -->
     <div class="stats-grid" id="node-stats">
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(23,162,184,0.1); color: #17a2b8;">
+            <div class="stat-icon tone-info">
                 <i class="fas fa-network-wired"></i>
             </div>
             <div class="stat-info">
@@ -16,7 +16,7 @@
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(40,167,69,0.1); color: #28a745;">
+            <div class="stat-icon tone-success">
                 <i class="fas fa-check-circle"></i>
             </div>
             <div class="stat-info">
@@ -24,9 +24,9 @@
                 <div class="value" id="stat-active">0</div>
             </div>
         </div>
-        
+
         <div class="stat-card">
-            <div class="stat-icon" style="background: rgba(220,53,69,0.1); color: #dc3545;">
+            <div class="stat-icon tone-danger">
                 <i class="fas fa-circle"></i>
             </div>
             <div class="stat-info">
@@ -34,7 +34,27 @@
                 <div class="value" id="stat-inactive">0</div>
             </div>
         </div>
-        
+
+        <div class="stat-card">
+            <div class="stat-icon tone-info">
+                <i class="fas fa-envelope"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Messages (24h)</h3>
+                <div class="value" id="stat-messages-24h">0</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon tone-neutral">
+                <i class="fas fa-clipboard-list"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Actions (24h)</h3>
+                <div class="value" id="stat-actions-24h">0</div>
+            </div>
+        </div>
+
     </div>
 
     <!-- Filters -->
@@ -72,7 +92,7 @@
                         <th>Battery</th>
                         <th>Last Seen</th>
                         <th>Actions</th>
-                    </thead>
+                </thead>
                 <tbody id="nodes-table-body">
                     <tr>
                         <td colspan="10" class="loading-row">
